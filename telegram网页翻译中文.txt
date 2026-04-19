@@ -1,0 +1,495 @@
+// ==UserScript==
+// @name         Telegram Web 中文汉化
+// @namespace    http://tampermonkey.net/
+// @version      V1
+// @description  将网页版 Telegram 的界面翻译为中文
+// @author       gemini
+// @match        https://web.telegram.org/*
+// @grant        V1
+// ==/UserScript==
+
+(function() {
+    'use strict';
+
+    // ==========================================
+    // 1. 静态词库字典 (涵盖绝大部分固定文本)
+    // ==========================================
+    const i18n = {
+        // --- 日期与月份 (静态全拼) ---
+        "January": "一月", "February": "二月", "March": "三月", "April": "四月", "May": "五月", "June": "六月",
+        "July": "七月", "August": "八月", "September": "九月", "October": "十月", "November": "十一月", "December": "十二月",
+
+        // --- 登录界面与提示 ---
+        "Sign in to Telegram": "登录 Telegram",
+        "Log in to Telegram by QR Code": "通过二维码登录 Telegram",
+        "1. Open Telegram on your phone": "1. 在手机上打开 Telegram",
+        "Open Telegram on your phone": "在手机上打开 Telegram", 
+        "2. Go to": "2. 进入", 
+        "Go to": "进入", 
+        "Link Desktop Device": "链接桌面设备",
+        "3. Point your phone at this screen to confirm login": "3. 将手机对准此屏幕以确认登录",
+        "Point your phone at this screen to confirm login": "将手机对准此屏幕以确认登录", 
+        "LOG IN BY PHONE NUMBER": "通过电话号码登录",
+        "LOG IN BY QR CODE": "通过二维码登录",
+        "LOG IN BY PASSKEY": "通过通行密钥登录",
+        "Country": "国家/地区",
+        "NEXT": "下一步",
+        "Phone Number Invalid": "电话号码无效",
+
+        // --- 基础与主菜单 ---
+        "Add Account": "添加账号",
+        "Saved Messages": "收藏夹",
+        "Archived Chats": "已归档的聊天",
+        "My Stories": "我的动态",
+        "Contacts": "联系人",
+        "Add to contacts": "添加到联系人",
+        "Settings": "设置",
+        "More": "更多",
+        "All Chats": "所有聊天",
+        "Search": "搜索",
+        "Phone": "电话",
+        "Username": "用户名",
+        "Bio": "个人简介",
+        "My Profile": "我的个人资料",
+        "Saved": "已保存",
+        "User Info": "用户信息",
+        "Log Out": "退出登录", // 新增退出登录
+        
+        // --- 状态与在线时间提示 ---
+        "online": "在线",
+        "last seen just now": "刚刚上线",
+        "last seen recently": "最近上线",
+        "last seen within a week": "一周内上线过",
+        "last seen within a month": "一个月内上线过",
+        "last seen a long time ago": "很久以前上线",
+        
+        // --- 国家与地区 ---
+        "Spain": "西班牙",
+        "Germany": "德国",
+        
+        // --- 杂项与操作 ---
+        "This bot is verified as official by the representatives of Telegram.": "此机器人已由 Telegram 代表验证为官方机器人。",
+        "Show Archive": "显示归档",
+        "Create Album": "创建相册",
+        "New Album": "新建相册", 
+        "Album Name": "相册名称", 
+        "CREATE": "创建", 
+        "No views available": "暂无浏览记录",
+        "Remove from Profile": "从个人资料中移除",
+        "Share": "分享",
+        "Copy Link": "复制链接",
+        "Download": "下载",
+        "Hide My View": "隐藏我的浏览",
+        
+        // --- 新建与主界面操作 (含新建群组/频道详细信息) ---
+        "New Channel": "新建频道",
+        "New Group": "新建群组",
+        "New Message": "新消息",
+        "New Private Chat": "新建私密聊天", // 新增
+        "Channel name": "频道名称", // 新增
+        "Group Name": "群组名称", // 新增
+        "Description (optional)": "描述（选填）", // 新增
+        "You can provide an optional description for your channel.": "您可以为您的频道提供可选的描述。", // 新增
+        "Add Members": "添加成员", // 新增
+        "Add people...": "添加人员...", // 新增
+        "Posts": "帖子",
+        "Story Archive": "动态归档",
+        "Message": "消息", 
+        
+        // --- 全局搜索与 Premium ---
+        "Global Search": "全局搜索",
+        "Type a keyword to search for posts from public channels.": "输入关键字以搜索来自公共频道的帖子。",
+        "Subscribe to Premium": "订阅 Premium",
+        "Global search is a Premium feature.": "全局搜索是 Premium 专属功能。",
+        "Channels you joined": "您加入的频道",
+        "show more": "显示更多",
+        "Nothing interesting here yet...": "这里还没有什么有趣的东西...",
+
+        // --- 媒体与分类标签 ---
+        "Apps": "应用",
+        "Media": "媒体",
+        "Links": "链接",
+        "Music": "音乐",
+        "Voice": "语音",
+        
+        // --- 剪贴板提示 ---
+        "Phone copied to clipboard": "电话已复制到剪贴板",
+        "Username copied to clipboard.": "用户名已复制到剪贴板。",
+        "Bio copied to clipboard.": "个人简介已复制到剪贴板。",
+
+        // --- 侧边栏及杂项设置 ---
+        "Notifications and Sounds": "通知和声音",
+        "Data and Storage": "数据和存储",
+        "Privacy and Security": "隐私和安全",
+        "General Settings": "通用设置",
+        "Chat Folders": "聊天文件夹",
+        "Stickers and Emoji": "贴纸和表情",
+        "Stickers": "贴纸",
+        "Devices": "设备",
+        "Language": "语言",
+        "Telegram Premium": "Telegram Premium",
+        "Send a Gift": "发送礼物",
+        "Night Mode": "夜间模式",
+        "UI Features": "界面功能",
+        "Report Bug": "报告问题",
+        "Report a Bug": "报告问题",
+        "Install App": "安装应用",
+        "Switch to A version": "切换到 A 版本",
+        "Switch to K version": "切换到 K 版本",
+        "Switch to K Version": "切换到 K 版本", 
+        "Telegram Features": "Telegram 功能",
+        "Disable Dark Mode": "禁用深色模式",
+        "Enable Dark Mode": "启用深色模式",
+        "Disable Animations": "禁用动画",
+        "Enable Animations": "启用动画",
+
+        // --- 聊天/消息操作菜单 ---
+        "Open in new tab": "在新标签页中打开",
+        "Mark as unread": "标记为未读",
+        "Mark as read": "标记为已读",
+        "Add to Folder": "添加到文件夹",
+        "Pin": "置顶",
+        "Unpin": "取消置顶",
+        "Unmute": "取消静音",
+        "Mute": "静音",
+        "Archive": "归档",
+        "Delete Chat": "删除聊天",
+        "Hide from Chat List": "从聊天列表中隐藏",
+        "Mark all as read": "全部标记为已读",
+        "Archive Settings": "归档设置",
+        "How does it work?": "如何工作？",
+        "Reply": "回复",
+        "Copy": "复制",
+        "Translate": "翻译",
+        "Forward": "转发",
+        "Select": "选择",
+        "Delete": "删除",
+        "Photo or Video": "照片或视频",
+        "Document": "文件",
+        "Checklist": "清单",
+        "Auto-delete": "自动删除", 
+        "Select Messages": "选择消息", 
+        "Block user": "屏蔽用户", 
+        "Disable Sharing": "禁用分享", 
+
+        // --- 编辑个人资料 (Edit Profile) ---
+        "Edit Profile": "编辑个人资料",
+        "Name": "名字",
+        "Last Name": "姓氏",
+        "Bio (optional)": "个人简介（选填）",
+        "Add Birthday": "添加生日",
+        "Username (optional)": "用户名（选填）",
+        "Any details such as age, occupation or city.": "任何详细信息，例如年龄、职业或城市。",
+        "Example: 23 y.o. designer from San Francisco": "例如：来自旧金山的 23 岁设计师",
+        "You can choose a username on Telegram. If you do, people will be able to find you by this username and contact you without needing your phone number.": "您可以在 Telegram 上选择一个用户名。如果您这样做了，人们将能够通过这个用户名找到您，并在不需要您的电话号码的情况下与您联系。",
+        "You can use a–z, 0–9 and underscores. Minimum length is 5 characters.": "您可以使用 a–z、0–9 和下划线。最小长度为 5 个字符。",
+
+        // --- 隐私与安全 (Privacy & Security) ---
+        "Privacy": "隐私",
+        "Blocked Users": "已屏蔽的用户",
+        "Auto-delete messages": "自动删除消息",
+        "Self-destruct timer": "自毁计时器", 
+        "1 day": "1 天", 
+        "1 month": "1 个月", 
+        "Set other time": "设置其他时间", 
+        "If enabled, all new messages in chats you start will be automatically deleted for everyone at some point after they have been sent. This will not affect your existing chats.": "如果启用，您发起的聊天中的所有新消息在发送后的一段时间内将对所有人自动删除。这不会影响您现有的聊天。", 
+        "Passcode Lock": "密码锁定",
+        "Off": "关闭",
+        "Two-Step Verification": "两步验证",
+        "You can set a password that will be required when you log in on a new device in addition to the code you get in the SMS.": "除了短信验证码之外，您还可以设置一个在新设备上登录时必须输入的密码。", 
+        "SET PASSWORD": "设置密码", 
+        "Set Password": "设置密码", 
+        "Login Email": "登录邮箱",
+        "Passkeys": "通行密钥",
+        "Log in safely and keep your account secure.": "安全登录，保障您的账号安全。", 
+        "Create Passkey": "创建通行密钥", 
+        "Your passkey is stored securely in your password manager.": "您的通行密钥安全地存储在您的密码管理器中。", 
+        "Learn more": "了解更多", 
+        "Manage your sessions on all your devices.": "管理您在所有设备上的会话。",
+        
+        "My Contacts": "我的联系人", 
+        "Nobody": "没有人",
+        "Everybody": "所有人",
+        "Exceptions": "例外", 
+        "Always Share With": "总是分享给", 
+        "Never Share With": "从不分享给", 
+        "Always Allow": "总是允许", 
+        "Never Allow": "从不允许", 
+        "Never": "从不", 
+        "Add Users": "添加用户", 
+        "You can add users or entire groups as exceptions that will override the settings above.": "您可以添加用户或整个群组作为例外，这将覆盖上述设置。", 
+
+        "Who can see my phone number?": "谁能看到我的电话号码？",
+        "Who can find me by my number?": "谁能通过我的电话号码找到我？", 
+        "Phone Number": "电话号码", 
+        "Users who add your number to their contacts will see it on Telegram only if they are your contacts.": "将您的号码添加到通讯录的用户，只有在他们也是您的联系人时，才能在 Telegram 上看到它。", 
+
+        "Who can see my Last Seen time?": "谁能看到我的最后上线时间？",
+        "Last Seen & Online": "最后上线和在线状态", 
+        "Unless you are a Premium user, you won't see Last Seen or Online statuses for people with whom you don't share yours. Approximate times will be shown instead (recently, within a week, within a month).": "除非您是 Premium 用户，否则您将无法看到未与您分享其最后上线或在线状态的人的相关信息。取而代之的是显示大致时间（最近、一周内、一个月内）。", 
+
+        "Who can see my profile photos?": "谁能看到我的头像？",
+        "Profile Photos": "头像", 
+        "You can restrict who can see your profile photo with granular precision.": "您可以精确限制谁能看到您的头像。", 
+
+        "Who can see my bio?": "谁能看到我的个人简介？",
+        "Who can see my bio": "谁能看到我的个人简介", 
+        "You can restrict who can see the bio on your profile with granular precision.": "您可以精确限制谁能在您的个人资料上看到个人简介。", 
+
+        "Who can call me?": "谁能给我打电话？",
+        "Calls": "通话", 
+        "You can restrict who can call you with granular precision.": "您可以精确限制谁能给您打电话。", 
+        "Peer-to-Peer": "点对点 (P2P)", 
+        "Disabling peer-to-peer will relay all calls through Telegram servers to avoid revealing your IP address, but may slightly decrease audio and video quality.": "禁用点对点连接将通过 Telegram 服务器中继所有通话，以避免泄露您的 IP 地址，但可能会略微降低音视频质量。", 
+
+        "Who can add a link to my account when forwarding my messages?": "转发我的消息时，谁能添加指向我账号的链接？",
+        "Forwarded Messages": "转发的消息", 
+        "You can restrict who can add a link to your account when forwarding your messages.": "您可以限制在转发您的消息时，谁能添加指向您账号的链接。", 
+
+        "Who can add me?": "谁能添加我？",
+        "Groups and Channels": "群组和频道", 
+        "You can restrict who can add you to groups and channels with granular precision.": "您可以精确限制谁能将您加入群组和频道。", 
+
+        "Who can send me voice or video messages?": "谁能给我发送语音或视频消息？",
+        "Voice Messages": "语音消息", 
+        "Subscribe to Telegram Premium to restrict who can send you voice or video messages.": "订阅 Telegram Premium 以限制谁能给您发送语音或视频消息。", 
+        "What is Telegram Premium?": "什么是 Telegram Premium？", 
+
+        "Who can send me messages?": "谁能给我发送消息？",
+        "Messages": "消息", 
+        "Contacts and Premium": "联系人和 Premium 用户", 
+        "Charge for Messages": "消息收费", 
+        "You can restrict messages from users who are not in your contacts and whom you haven't messaged first.": "您可以限制来自非联系人且您未曾先向其发送过消息的用户的消息。", 
+
+        "Who can see my birthday?": "谁能看到我的生日？",
+        "Who can see my birthday": "谁能看到我的生日", 
+        "Birthday": "生日", 
+        "You can restrict who can see your birthday with granular precision.": "您可以精确限制谁能看到您的生日。", 
+
+        "Who can see my saved music?": "谁能看到我保存的音乐？",
+        "Who can see my saved music": "谁能看到我保存的音乐", 
+        "Saved Music": "保存的音乐", 
+        "You can restrict who can see your saved music with granular precision.": "您可以精确限制谁能看到您保存的音乐。", 
+
+        "Change who can send you messages.": "更改谁能给您发送消息。",
+        "Blocked users can't send you messages or add you to groups. They will not see your profile photos, stories, online and last seen status.": "已屏蔽的用户无法给您发送消息或将您拉入群组。他们也无法看到您的头像、动态、在线状态和最后上线时间。", 
+        
+        "Automatic media download": "自动下载媒体",
+        "Auto-Download Media": "自动下载媒体",
+        "Photos": "照片",
+        "On in all chats": "在所有聊天中开启",
+        "Videos": "视频",
+        "Files": "文件",
+        "Up to 3.0 MB in all chats": "在所有聊天中最高 3.0 MB",
+        "Reset Auto-Download Settings": "重置自动下载设置",
+        "Voice messages are tiny, so they're always downloaded automatically.": "语音消息很小，因此总是自动下载。",
+        "Estimated storage quota": "估计存储配额",
+        "Cached files": "缓存文件",
+        "Clear": "清除",
+        "Images": "图像",
+        "Video files": "视频文件",
+        "Stickers and emojis": "贴纸和表情符号",
+        "Cached video stream chunks": "缓存的视频流块",
+        "Clear cache older than": "清除旧于以下时间的缓存",
+        "1 week": "1 周",
+        "Cache size limit": "缓存大小限制",
+        "Auto": "自动",
+        "Clear All": "全部清除",
+        "Note that cache required for the app to function properly will not be cleared.": "请注意，应用程序正常运行所需的缓存不会被清除。",
+        
+        // --- 聊天文件夹与贴纸 ---
+        "Create folders for different groups of chats and quickly switch between them.": "为不同的聊天组创建文件夹，并在它们之间快速切换。",
+        "Create Folder": "创建文件夹",
+        "Edit Folder": "编辑文件夹",
+        "Delete Folder": "删除文件夹",
+        "Remove Folder": "移除文件夹", 
+        "Are you sure you want to remove this folder? Your chats will not be deleted.": "您确定要移除此文件夹吗？您的聊天记录不会被删除。", 
+        "CANCEL": "取消", 
+        "Cancel": "取消", 
+        "Folders": "文件夹",
+        "Recommended Folders": "推荐文件夹",
+        "Unread": "未读",
+        "Read": "已读",
+        "New messages from all chats.": "来自所有聊天的新消息。",
+        "Personal": "个人",
+        "Only messages from personal chats.": "仅来自个人聊天的消息。",
+        "Add": "添加",
+        "Folders view": "文件夹视图",
+        "Folders on the Left": "左侧文件夹",
+        "Folders above chats": "聊天上方文件夹",
+        "Folder name": "文件夹名称",
+        "Included Chats": "包含的聊天",
+        "Excluded Chats": "排除的聊天",
+        "Add Chats": "添加聊天",
+        "Remove Chats": "移除聊天",
+        "Non-Contacts": "非联系人",
+        "Bots": "机器人",
+        "Invite Links": "邀请链接",
+        "Create a New Link": "创建新链接",
+        "Choose chats and types of chats that will appear and never appear in this folder.": "选择将在此文件夹中显示和永远不显示的聊天及聊天类型。",
+        "Choose chats or types of chats that will appear in this folder.": "选择将在此文件夹中显示的聊天或聊天类型。",
+        "Choose chats or types of chats that will not appear in this folder.": "选择不在此文件夹中显示的聊天或聊天类型。",
+        "Give your friends and colleagues access to the entire folder including all of its groups and channels where you have the necessary rights.": "让您的朋友和同事可以访问整个文件夹，包括您拥有必要权限的所有群组和频道。",
+        "Dynamic Pack Order": "动态包顺序",
+        "My sticker sets": "我的贴纸包",
+        "Artists are welcome to add their own sticker sets using our @stickers bot.": "欢迎艺术家们使用我们的 @stickers 机器人添加自己的贴纸包。",
+        "Translate Messages": "翻译消息",
+        "Show Translate Button": "显示翻译按钮",
+        "Translate Entire Chats": "翻译整个聊天",
+        "Do Not Translate": "不翻译"
+    };
+
+    // ==========================================
+    // 2. 动态正则匹配引擎 (支持换行符与高级替换逻辑)
+    // ==========================================
+    const monthMap = {
+        'Jan': '1月', 'Feb': '2月', 'Mar': '3月', 'Apr': '4月', 'May': '5月', 'Jun': '6月',
+        'Jul': '7月', 'Aug': '8月', 'Sep': '9月', 'Oct': '10月', 'Nov': '11月', 'Dec': '12月'
+    };
+
+    const dynamicI18n = [
+        // --- 登录界面的多行长句 ---
+        [/^Please confirm your country code\s+and enter your phone number\.$/i, "请确认您的国家/地区代码并输入您的电话号码。"],
+        [/^We have sent you a message in Telegram\s+with the code\.$/i, "我们已在 Telegram 中向您发送了包含验证码的消息。"],
+        
+        // 兼容带有横杠的无效提示 (例如: "— Phone Number Invalid —")
+        [/^[—\-]\s*Phone Number Invalid\s*[—\-]$/i, "— 电话号码无效 —"],
+
+        // --- 动态日期与时间引擎 ---
+        // 格式: "Feb 3 at 23:15" 或 "Feb 3 at 23:15 • edited"
+        [
+            /^([A-Z][a-z]{2})\s(\d+)\sat\s(\d{2}:\d{2})(?:\s•\s(edited))?$/i,
+            (match, m1, m2, m3, m4) => {
+                const month = monthMap[m1.substring(0, 3)] || m1;
+                return `${month}${m2}日 ${m3}${m4 ? ' • 已编辑' : ''}`;
+            }
+        ],
+        // 格式: "Feb 3, 2024 at 23:15" (带年份情况)
+        [
+            /^([A-Z][a-z]{2})\s(\d+),\s(\d{4})\sat\s(\d{2}:\d{2})(?:\s•\s(edited))?$/i,
+            (match, m1, m2, m3, m4, m5) => {
+                const month = monthMap[m1.substring(0, 3)] || m1;
+                return `${m3}年${month}${m2}日 ${m4}${m5 ? ' • 已编辑' : ''}`;
+            }
+        ],
+        // 格式: "Today at 23:15" / "Yesterday at 23:15"
+        [
+            /^(Today|Yesterday)\sat\s(\d{2}:\d{2})(?:\s•\s(edited))?$/i,
+            (match, m1, m2, m3) => {
+                const day = m1.toLowerCase() === 'today' ? '今天' : '昨天';
+                return `${day} ${m2}${m3 ? ' • 已编辑' : ''}`;
+            }
+        ],
+
+        // --- 动态统计数量 ---
+        // 动态数量 (例如 "0 stories" 或 "10 stories")
+        [/^(\d+)\s+stories$/i, "$1 个动态"],
+
+        // 共同群组 (例如 "3 groups in common")
+        [/^(\d+)\s+group(s)?\s+in\s+common$/i, "$1 个共同群组"],
+        
+        // 链接数量 (例如 "2 links")
+        [/^(\d+)\s+links?$/i, "$1 个链接"],
+
+        // 频道与群组组合 (例如: "59 channels and 5 groups")
+        [/^(\d+)\s+channels\s+and\s+(\d+)\s+groups?$/i, "$1 个频道和 $2 个群组"],
+        
+        // 单项统计
+        [/^(\d+)\s+channels?$/i, "$1 个频道"],
+        [/^(\d+)\s+groups?$/i, "$1 个群组"],
+        [/^(\d+)\s+chats?$/i, "$1 个聊天"]
+    ];
+
+    // ==========================================
+    // 3. 核心翻译逻辑 
+    // ==========================================
+
+    const ignoreTags = ['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'INPUT'];
+
+    function getTranslation(text) {
+        if (!text) return text;
+        const trimmedText = text.trim();
+
+        // 1. 静态精确匹配
+        if (i18n[trimmedText]) {
+            return text.replace(trimmedText, i18n[trimmedText]);
+        }
+
+        // 2. 动态正则引擎匹配 (支持回调函数)
+        for (let i = 0; i < dynamicI18n.length; i++) {
+            const [regex, replacement] = dynamicI18n[i];
+            if (regex.test(trimmedText)) {
+                return text.replace(regex, replacement);
+            }
+        }
+
+        return text;
+    }
+
+    function traverseNode(node) {
+        if (!node) return;
+
+        if (node.nodeType === Node.ELEMENT_NODE) {
+            const tagName = node.tagName.toUpperCase();
+            
+            if (ignoreTags.includes(tagName)) return;
+
+            ['placeholder', 'title', 'aria-label'].forEach(attr => {
+                if (node.hasAttribute(attr)) {
+                    const translated = getTranslation(node.getAttribute(attr));
+                    if (translated !== node.getAttribute(attr)) {
+                        node.setAttribute(attr, translated);
+                    }
+                }
+            });
+
+            node.childNodes.forEach(traverseNode);
+        } 
+        else if (node.nodeType === Node.TEXT_NODE) {
+            const translated = getTranslation(node.nodeValue);
+            if (translated !== node.nodeValue) {
+                node.nodeValue = translated;
+            }
+        }
+    }
+
+    // ==========================================
+    // 4. 初始执行与动态监听
+    // ==========================================
+
+    traverseNode(document.body);
+
+    const observer = new MutationObserver(mutations => {
+        mutations.forEach(mutation => {
+            if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+                mutation.addedNodes.forEach(traverseNode);
+            } else if (mutation.type === 'characterData') {
+                traverseNode(mutation.target);
+            } else if (mutation.type === 'attributes') {
+                const targetNode = mutation.target;
+                const attrName = mutation.attributeName;
+                if (['placeholder', 'title', 'aria-label'].includes(attrName)) {
+                    const translated = getTranslation(targetNode.getAttribute(attrName));
+                    if (translated !== targetNode.getAttribute(attrName)) {
+                        observer.disconnect();
+                        targetNode.setAttribute(attrName, translated);
+                        startObserve();
+                    }
+                }
+            }
+        });
+    });
+
+    function startObserve() {
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['placeholder', 'title', 'aria-label']
+        });
+    }
+
+    startObserve();
+
+})();
